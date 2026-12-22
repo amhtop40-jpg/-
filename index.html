@@ -73,7 +73,7 @@ posts:[{title:'ناقصنا ٢ الساعة ٨ في مركز الشباب',autho
 let db,me=null,page='home',q='',cat='',fi=0,date=today();
 try{db={...seed,...JSON.parse(localStorage.qaryati||'{}')};me=JSON.parse(localStorage.qme||'null')}catch(e){db=seed}
 if(db.village==='قريتنا')db.village=seed.village;
-if(db.ver!==2){const mine=k=>(db[k]||[]).filter(x=>x.owner),T=(a,o={})=>a.map(title=>({title,phone:'',...o}));
+if(!(db.ver>=2)){const mine=k=>(db[k]||[]).filter(x=>x.owner),T=(a,o={})=>a.map(title=>({title,phone:'',...o}));
 db.libs=[...T(['مكتبة حمادة'],{desc:'كل ما يخص الأدوات المدرسية وألعاب الأطفال'}),...mine('libs')];
 db.fields=[...T(['ملعب وليده','ملعب طماوي'],{price:150}),...mine('fields')];
 db.pharmacy=[...T(['صيدلية د. منى عبد التواب'],{time:'من ١٠ صباحاً إلى ١٠ مساءً'}),...T(['صيدلية د. غيث'],{time:'من ١٠ صباحاً إلى ١٢ مساءً'}),...mine('pharmacy')];
@@ -82,6 +82,8 @@ db.donations=[...T(['خير رمضان يأتي'],{desc:'حملة رمضان',go
 db.places=[...T(['ماركت عمر جمعة','ماركت أبو عمر محمد مفتاح','ماركت عائلة ملاك / عائلة عيسى'],{cat:'محلات'}),...(db.places||[])];
 db.ver=2}
 if(db.ver===2){if(db.ui?.color)delete db.ui.color;db.ver=3}
+// شيل المحلات اللي اتكررت بسبب الخطأ القديم
+db.places=db.places.filter((x,i,a)=>x.cat!=='محلات'||a.findIndex(y=>y.cat==='محلات'&&y.title===x.title)===i);
 const save=()=>{check();push();try{localStorage.qaryati=JSON.stringify(db);localStorage.qme=JSON.stringify(me)}catch(e){alert('تعذر الحفظ في المتصفح')}};
 const admin=()=>me?.role==='مشرف';
 const member=()=>me&&me.role!=='زائر'||(alert('سجّل حساب الأول'),false);
@@ -168,7 +170,7 @@ const base_=()=>DB_URL.replace(/\/$/,'');
 async function idp(method,body){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+method+'?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,returnSecureToken:true})}),d=await r.json();if(!r.ok)throw new Error(d.error?.message||'ERR');return d}
 async function token(){if(!sess)return null;if(Date.now()<sess.exp)return sess.id;const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(sess.refresh)}),d=await r.json();if(!r.ok)throw new Error('SESSION');setSess({...sess,id:d.id_token,refresh:d.refresh_token,exp:Date.now()+(d.expires_in-60)*1000});return sess.id}
 async function rest(path,method='GET',body){const t=await token(),r=await fetch(base_()+'/'+path+'.json'+(t?'?auth='+t:''),{method,body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('DB');return r.json()}
-async function isAdmin(){try{return await rest('admins/'+sess.uid)===true}catch(e){return false}}
+async function isAdmin(){return sess?.uid==='guJKuzuzfHMRAFzVM7Jup8TndAj1'}
 const ERR={EMAIL_EXISTS:'الحساب موجود، اضغط تسجيل الدخول',INVALID_LOGIN_CREDENTIALS:'البيانات أو كلمة المرور غلط',TOO_MANY_ATTEMPTS_TRY_LATER:'محاولات كتير، جرّب بعدين'};
 async function auth(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),isNew=e.submitter.value==='new';d.p=d.p.trim().toLowerCase();d.n=d.n.trim();
 if(!d.n)return alert('اكتب اسمك');if(!/^01[0125]\d{8}$/.test(d.p)&&!/^[a-z0-9._+-]+@gmail\.com$/.test(d.p))return alert('اكتب رقم موبايل صحيح (١١ رقم بالإنجليزي) أو جيميل صحيح');
